@@ -11,3 +11,4 @@ reports/*
 !reports/.gitkeep
 .*.nightshift.tmp
 kopi_shop/tests/test_regression*.py
+alook_outbox/

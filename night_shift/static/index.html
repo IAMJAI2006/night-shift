@@ -3,233 +3,283 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Night Shift</title>
+<title>Night Shift: on-call console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #070b18;
-    --panel: #0f1630;
-    --panel-2: #151e3d;
-    --line: #243262;
-    --text: #e8edff;
-    --muted: #8d99c7;
-    --moon: #ffd76a;
-    --green: #3ddc97;
-    --red: #ff5d73;
-    --amber: #ffb547;
-    --blue: #6ea8ff;
-    --purple: #b48dff;
-    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --ink: #08121F;
+    --panel: #0D1A2B;
+    --panel-2: #122339;
+    --line: #1C2F4C;
+    --line-2: #2A4467;
+    --text: #E3EAF6;
+    --muted: #8496B6;
+    --dim: #4F6487;
+    --sodium: #FFB547;
+    --signal: #4FD8E8;
+    --ok: #6EE7A0;
+    --alarm: #FF5A6E;
+    --sans: "IBM Plex Sans Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body {
-    background:
-      radial-gradient(1px 1px at 12% 18%, #ffffff55 50%, transparent 51%),
-      radial-gradient(1px 1px at 72% 8%, #ffffff44 50%, transparent 51%),
-      radial-gradient(1.5px 1.5px at 88% 32%, #ffffff33 50%, transparent 51%),
-      radial-gradient(1px 1px at 35% 62%, #ffffff33 50%, transparent 51%),
-      radial-gradient(1px 1px at 55% 90%, #ffffff33 50%, transparent 51%),
-      radial-gradient(ellipse at top, #13204a 0%, var(--bg) 55%);
-    background-attachment: fixed;
+    background: var(--ink);
     color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: 18px;
-    line-height: 1.4;
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.45;
     min-height: 100vh;
   }
-  .wrap { padding: 16px 20px 40px; max-width: 1500px; margin: 0 auto; }
-  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin: 0 0 12px; }
+  .wrap { max-width: 1560px; margin: 0 auto; padding: 14px 18px 40px; }
+  h2 { font-size: 15px; font-weight: 600; color: var(--muted); margin: 0 0 10px; letter-spacing: 0.2px; }
+  button { font: inherit; cursor: pointer; border-radius: 6px; }
+  button:focus-visible, .hrow:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 
-  /* top bar */
-  .top { display: grid; grid-template-columns: auto auto 1fr auto; gap: 18px; align-items: center; }
-  .brand { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 800; white-space: nowrap; }
-  .brand small { display: block; font-size: 13px; color: var(--muted); font-weight: 500; letter-spacing: 0.5px; }
-  .light {
-    display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px;
-    background: var(--panel); border: 1px solid var(--line); font-weight: 800; font-size: 20px; white-space: nowrap;
+  /* ---------- status rail ---------- */
+  .rail {
+    display: grid; grid-template-columns: auto auto 1fr auto; gap: 18px; align-items: center;
+    padding-bottom: 12px; border-bottom: 1px solid var(--line);
   }
-  .dot { width: 18px; height: 18px; border-radius: 50%; background: var(--green); box-shadow: 0 0 14px var(--green); }
-  .light.bad .dot { background: var(--red); box-shadow: 0 0 18px var(--red); animation: pulse 1s infinite; }
-  .light.wait .dot { background: var(--amber); box-shadow: 0 0 18px var(--amber); animation: pulse 1.4s infinite; }
-  @keyframes pulse { 50% { opacity: 0.35; } }
-  .inc-title { font-size: 20px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .inc-title small { display: block; color: var(--muted); font-weight: 500; font-size: 14px; }
-  .timer { font-family: var(--mono); font-size: 40px; font-weight: 800; color: var(--moon); text-align: right; white-space: nowrap; }
-  .timer small { display: block; font-size: 12px; color: var(--muted); font-family: system-ui; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; }
-
-  .sponsors { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
-  .chip {
-    font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
-    background: var(--panel); color: var(--muted); white-space: nowrap;
+  .mark { font-size: 26px; font-weight: 700; letter-spacing: 0.3px; white-space: nowrap; display: flex; align-items: baseline; gap: 10px; }
+  .mark .moon { color: var(--sodium); }
+  .mark small { font-size: 14px; font-weight: 500; color: var(--muted); }
+  .state {
+    display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 10px; border: 1px solid var(--line-2);
+    border-radius: 6px; font-family: var(--mono); font-size: 16px; font-weight: 600; white-space: nowrap;
   }
-  .chip.ok { color: var(--text); border-color: #2f6b55; }
-  .chip.ok b { color: var(--green); }
-  .chip.off b { color: var(--amber); }
+  .lamp { width: 12px; height: 12px; border-radius: 2px; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .state.bad { border-color: var(--alarm); color: #FFD2D8; }
+  .state.bad .lamp { background: var(--alarm); box-shadow: 0 0 12px var(--alarm); animation: blink 1s steps(2) infinite; }
+  .state.wait { border-color: var(--sodium); color: #FFE2B0; }
+  .state.wait .lamp { background: var(--sodium); box-shadow: 0 0 12px var(--sodium); animation: blink 1.2s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0.25; } }
+  .incident { min-width: 0; }
+  .incident .title { font-size: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .incident .meta { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .clock { font-family: var(--mono); font-weight: 600; font-size: 44px; line-height: 1; color: var(--sodium); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .clock small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 4px; }
 
-  /* banner */
+  .systems { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 2px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+  .sys b { font-weight: 600; color: var(--text); }
+  .sys .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--dim); vertical-align: 1px; }
+  .sys.on .dot { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  .sys.half .dot { background: var(--sodium); }
+
+  /* ---------- banners ---------- */
   .banner {
-    border-radius: 18px; padding: 18px 22px; margin-bottom: 14px; display: flex; align-items: center;
-    justify-content: space-between; gap: 16px; font-size: 26px; font-weight: 800; border: 2px solid;
-    animation: drop 0.4s ease;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 6px 0 12px;
+    padding: 14px 18px; border-left: 6px solid; background: var(--panel); border-radius: 6px;
   }
-  @keyframes drop { from { transform: translateY(-10px); opacity: 0; } }
-  .banner small { display: block; font-size: 16px; font-weight: 500; color: var(--muted); margin-top: 4px; }
-  .banner.ok { background: #0d2c22; border-color: var(--green); }
-  .banner.warn { background: #33240b; border-color: var(--amber); }
-  .banner.bad { background: #351019; border-color: var(--red); }
-  .banner.idle { background: var(--panel); border-color: var(--line); font-size: 22px; }
-  .banner.idle .moon { font-size: 44px; margin-right: 12px; }
+  .banner .big { font-size: 28px; font-weight: 700; line-height: 1.15; }
+  .banner .sub { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .banner.ok { border-color: var(--ok); background: #0C2521; }
+  .banner.warn { border-color: var(--sodium); background: #251C0D; }
+  .banner.bad { border-color: var(--alarm); background: #2A101A; }
+  .banner.idle { border-color: var(--line-2); }
+  .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); padding: 9px 14px; font-weight: 600; }
 
-  button {
-    font: inherit; font-weight: 800; border: none; border-radius: 12px; padding: 10px 16px; cursor: pointer;
-    transition: transform 0.08s ease, filter 0.15s ease;
+  /* ---------- signal track: the one loud element ---------- */
+  .board { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 10px 12px; margin-bottom: 14px; }
+  .track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .station { position: relative; text-align: center; padding: 0 2px; }
+  .station::before {
+    content: ""; position: absolute; top: 19px; right: 50%; width: 100%; height: 4px;
+    background: var(--line-2); z-index: 0;
   }
-  button:hover { filter: brightness(1.1); }
-  button:active { transform: translateY(2px); }
-  .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); font-size: 16px; }
+  .station:first-child::before { display: none; }
+  .station.lit::before { background: var(--sodium); }
+  .station.running::before { background: linear-gradient(90deg, var(--sodium), var(--signal)); }
+  .node {
+    position: relative; z-index: 1; width: 42px; height: 42px; margin: 0 auto; border-radius: 50%;
+    border: 2px solid var(--line-2); background: var(--ink); display: grid; place-items: center;
+    font-family: var(--mono); font-weight: 600; font-size: 15px; color: var(--dim);
+  }
+  .station.done .node { background: var(--sodium); border-color: var(--sodium); color: #2B1A00; }
+  .station.running .node { border-color: var(--signal); color: var(--signal); }
+  .station.running .node::after {
+    content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--signal);
+    animation: ping 1.4s ease-out infinite;
+  }
+  @keyframes ping { from { transform: scale(0.8); opacity: 0.9; } to { transform: scale(1.35); opacity: 0; } }
+  .station.waiting .node { border-color: var(--sodium); color: var(--sodium); background: #2B1F08; animation: blink 1.2s steps(2) infinite; }
+  .station.failed .node { background: var(--alarm); border-color: var(--alarm); color: #fff; }
+  .station.skipped .node { border-style: dashed; }
+  .st-name { margin-top: 8px; font-weight: 600; font-size: 16px; line-height: 1.15; }
+  .station.pending .st-name, .station.skipped .st-name { color: var(--dim); }
+  .station.running .st-name { color: var(--signal); }
+  .station.waiting .st-name { color: var(--sodium); }
+  .station.failed .st-name { color: var(--alarm); }
+  .st-who { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.25; }
+  .st-time { font-family: var(--mono); font-size: 12px; color: var(--sodium); margin-top: 2px; min-height: 16px; }
+  .now {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: baseline;
+    margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line-2);
+  }
+  .now .step { font-family: var(--mono); font-size: 15px; color: var(--signal); white-space: nowrap; }
+  .now .text { font-size: 21px; font-weight: 500; min-width: 0; }
+  .now .t { font-family: var(--mono); font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .now.idle .step { color: var(--ok); }
 
-  /* layout */
-  .grid { display: grid; grid-template-columns: minmax(330px, 0.85fr) 1.3fr; gap: 16px; align-items: start; }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .top { grid-template-columns: 1fr auto; } .inc-title { grid-column: 1 / -1; } }
-  .panel { background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
-  .left { display: flex; flex-direction: column; gap: 16px; }
+  /* ---------- layout ---------- */
+  .grid { display: grid; grid-template-columns: minmax(320px, 0.82fr) 1.3fr; gap: 14px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; min-width: 0; }
 
-  /* timeline */
-  .timeline { list-style: none; margin: 0; padding: 0; }
-  .step { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; padding: 9px 0; border-bottom: 1px solid #1b2550; align-items: start; }
-  .step:last-child { border-bottom: none; }
-  .step .icon { font-size: 22px; line-height: 1.3; text-align: center; }
-  .step .name { font-weight: 800; font-size: 18px; }
-  .step .who { white-space: nowrap; font-size: 11px; padding: 1px 7px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; border: 1px solid var(--line); color: var(--muted); font-weight: 700; }
-  .step .detail { color: var(--muted); font-size: 15px; margin-top: 2px; word-break: break-word; }
-  .step .when { font-family: var(--mono); font-size: 14px; color: var(--muted); text-align: right; white-space: nowrap; }
-  .step .when b { color: var(--text); display: block; font-size: 15px; }
-  .step.pending { opacity: 0.38; }
-  .step.skipped { opacity: 0.45; }
-  .step.running .name, .step.waiting .name { color: var(--moon); }
-  .step.failed .name { color: var(--red); }
-  .step.done .name { color: var(--text); }
-  .spin { display: inline-block; animation: spin 1.2s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .who.Nosana { color: #7ee0c3; border-color: #2a6b5b; }
-  .who.Daytona { color: #9ec1ff; border-color: #2c4c86; }
-  .who.Qwen, .who.Claude { color: #c7a8ff; border-color: #4d3a85; }
-  .who.Alook { color: #ffcf8a; border-color: #7a5520; }
+  /* flight log */
+  .log {
+    font-family: var(--mono); font-size: 13.5px; line-height: 1.5; background: #050C16; border: 1px solid var(--line);
+    border-radius: 6px; padding: 10px 12px; height: 380px; overflow: auto;
+  }
+  .ln { display: grid; grid-template-columns: 52px 78px 1fr; gap: 8px; }
+  .ln .t { color: var(--dim); text-align: right; }
+  .ln .tag { color: var(--muted); }
+  .ln .tag.guard { color: var(--alarm); }
+  .ln .msg { color: #C9D4EA; word-break: break-word; }
+  .cursor { display: inline-block; width: 8px; height: 15px; background: var(--ok); vertical-align: -2px; animation: blink 1s steps(2) infinite; }
+  .idle-line { color: var(--muted); }
 
-  /* safety */
-  .rules { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-  .rules li { font-size: 15px; display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: baseline; color: #c9d2f5; }
-  .rules li .hit { display: block; font-size: 12px; color: var(--amber); font-weight: 700; }
-  .rules li .hit.green { color: var(--green); }
+  /* guardrails */
+  .rules { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .rules li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 15px; color: #CBD5EA; }
+  .rules .mark-i { color: var(--dim); font-family: var(--mono); }
+  .rules .hit { display: block; font-family: var(--mono); font-size: 12px; color: var(--ok); }
+  .rules .hit.blocked { color: var(--alarm); }
 
-  /* tabs */
-  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
-  .tab { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 8px 14px; font-size: 15px; }
-  .tab.active { background: var(--panel-2); color: var(--text); border-color: var(--blue); }
-  .follow { margin-left: auto; font-size: 13px; padding: 6px 10px; }
-  .follow.on { color: var(--green); }
+  /* evidence tabs */
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; border-bottom: 1px solid var(--line); margin: -2px -2px 14px; padding-bottom: 8px; }
+  .tab { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 7px 11px; font-size: 15px; font-weight: 600; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-color: var(--line-2); background: var(--panel-2); box-shadow: inset 0 -2px 0 var(--sodium); }
+  .follow { margin-left: auto; background: transparent; border: 1px solid var(--line-2); color: var(--muted); font-family: var(--mono); font-size: 12px; padding: 5px 9px; }
+  .follow.on { color: var(--ok); border-color: #2A5B48; }
   .tab-body { min-height: 380px; }
-  .placeholder { color: var(--muted); text-align: center; padding: 70px 20px; font-size: 20px; }
-  .placeholder .big { font-size: 60px; display: block; margin-bottom: 10px; }
+  .placeholder { color: var(--muted); padding: 70px 20px; text-align: center; font-size: 18px; }
+  .placeholder .glyph { display: block; font-family: var(--mono); font-size: 34px; color: var(--dim); margin-bottom: 10px; }
 
-  pre, .code {
-    font-family: var(--mono); font-size: 14px; background: #060a17; border: 1px solid var(--line); border-radius: 12px;
-    padding: 12px 14px; margin: 0; overflow: auto; max-height: 360px; white-space: pre-wrap; word-break: break-word;
+  pre {
+    font-family: var(--mono); font-size: 13.5px; background: #050C16; border: 1px solid var(--line); border-radius: 6px;
+    padding: 12px 14px; margin: 0; overflow: auto; max-height: 360px; white-space: pre-wrap; word-break: break-word; color: #C9D4EA;
   }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  @media (max-width: 1150px) { .two { grid-template-columns: 1fr; } }
-  .label { font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; margin: 0 0 6px; display: flex; gap: 8px; align-items: center; }
-  .label.before { color: var(--red); }
-  .label.after { color: var(--green); }
-  mark.pii { background: #5c1422; color: #ffb3bf; border-radius: 4px; padding: 0 2px; text-decoration: line-through; text-decoration-color: #ff5d7399; }
-  mark.redacted { background: #0f3b2c; color: #8ff0c6; border-radius: 4px; padding: 0 2px; }
-  .stats { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
-  .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 14px; }
-  .stat b { font-size: 18px; }
-  .badge { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.5px; }
-  .badge.red { background: #4a1420; color: #ff9aaa; }
-  .badge.green { background: #0f3b2c; color: #7ff0c0; }
-  .badge.amber { background: #4a340e; color: #ffd38a; }
-  .badge.blue { background: #142a55; color: #a9c8ff; }
+  @media (max-width: 1180px) { .two { grid-template-columns: 1fr; } }
+  .cap { font-family: var(--mono); font-size: 13px; margin: 0 0 6px; color: var(--muted); }
+  .cap.before b { color: var(--alarm); }
+  .cap.after b { color: var(--ok); }
+  mark.pii { background: #4A1222; color: #FFB3C0; border-radius: 3px; padding: 0 2px; text-decoration: line-through; text-decoration-color: #FF5A6E99; }
+  mark.redacted { background: #0E3A2C; color: #90F2C6; border-radius: 3px; padding: 0 2px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+  .facts b { color: var(--text); font-weight: 600; }
+  .note { font-family: var(--mono); font-size: 12.5px; color: var(--sodium); margin: -4px 0 12px; }
 
-  .run { border: 1px solid var(--line); border-radius: 14px; margin-bottom: 12px; overflow: hidden; }
-  .run summary { list-style: none; cursor: pointer; padding: 10px 14px; display: flex; gap: 10px; align-items: center; background: var(--panel-2); font-weight: 700; }
+  .replays { display: grid; gap: 6px; margin-bottom: 12px; }
+  .replay { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
+  .replay .where { font-size: 16px; }
+  .replay .code { font-family: var(--mono); font-size: 22px; font-weight: 600; }
+  .replay.bad .code { color: var(--alarm); }
+  .replay.good .code { color: var(--ok); }
+  .run { border: 1px solid var(--line); border-left: 4px solid var(--line-2); border-radius: 6px; margin-bottom: 10px; overflow: hidden; }
+  .run.pass { border-left-color: var(--ok); }
+  .run.fail { border-left-color: var(--alarm); }
+  .run summary { list-style: none; cursor: pointer; padding: 9px 12px; display: flex; gap: 10px; align-items: center; background: var(--panel-2); font-weight: 600; }
   .run summary::-webkit-details-marker { display: none; }
-  .run summary .grow { flex: 1; }
-  .run pre { border: none; border-radius: 0; max-height: 280px; }
-  .run.redrun { border-color: #7a2333; }
-  .run.greenrun { border-color: #23634b; }
-  .out-fail { color: #ff8fa0; }
-  .out-pass { color: #7ff0c0; }
-  .replays { display: grid; gap: 8px; margin-bottom: 14px; }
-  .replay { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); font-size: 18px; font-weight: 700; }
-  .replay .code-big { font-family: var(--mono); font-size: 22px; }
+  .run summary .grow { flex: 1; min-width: 0; }
+  .run pre { border: none; border-radius: 0; max-height: 260px; }
+  .badge { font-family: var(--mono); font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+  .badge.red { background: #3E1020; color: #FF9AAA; }
+  .badge.green { background: #0E3329; color: #8FF0C2; }
+  .badge.amber { background: #3A2A0C; color: #FFD18A; }
+  .badge.blue { background: #10294A; color: #A9CBFF; }
+  .out-fail { color: #FF8FA0; }
+  .out-pass { color: #8FF0C2; }
 
-  .diff .add { color: #7ff0c0; background: #0c2a20; display: block; }
-  .diff .del { color: #ff9aaa; background: #2c0f16; display: block; }
-  .diff .hunk { color: var(--blue); display: block; }
-  .diff .meta { color: var(--muted); display: block; }
-  .diff .ctx { display: block; }
+  .diff span { display: block; }
+  .diff .add { color: #8FF0C2; background: #0B2A22; }
+  .diff .del { color: #FF9AAA; background: #2C0F18; }
+  .diff .hunk { color: var(--signal); }
+  .diff .meta { color: var(--muted); }
+  .kv { font-size: 16px; margin: 0 0 8px; }
+  .kv b { color: var(--sodium); font-weight: 600; }
 
-  .verdict { font-size: 30px; font-weight: 800; margin: 6px 0 12px; }
-  .comments { margin: 0; padding-left: 22px; }
+  .verdict { font-size: 28px; font-weight: 700; margin: 4px 0 12px; }
+  .comments { margin: 0; padding-left: 20px; }
   .comments li { margin-bottom: 8px; }
-
   .md h1 { font-size: 24px; margin: 0 0 10px; }
-  .md h2 { font-size: 17px; color: var(--moon); text-transform: none; letter-spacing: 0; margin: 16px 0 6px; }
+  .md h2 { font-size: 18px; color: var(--sodium); margin: 16px 0 6px; }
   .md h3 { font-size: 16px; margin: 12px 0 4px; }
-  .md p, .md li { color: #d4dbf7; }
-  .md code { font-family: var(--mono); background: #060a17; padding: 1px 5px; border-radius: 5px; font-size: 0.9em; }
-
-  .events { font-family: var(--mono); font-size: 13px; color: #c1c9ea; }
-  .events div { padding: 3px 0; border-bottom: 1px dashed #1b2550; }
-  .events span { color: var(--muted); margin-right: 8px; }
+  .md p, .md li { color: #D3DCEF; }
+  .md code { font-family: var(--mono); background: #050C16; padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
 
   /* history */
-  .history { margin-top: 16px; }
-  .hrow { display: grid; grid-template-columns: 90px 1fr auto auto; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 10px; cursor: pointer; font-size: 15px; }
+  .history { margin-top: 14px; }
+  .hrow { display: grid; grid-template-columns: 84px 1fr auto auto; gap: 12px; align-items: center; padding: 7px 10px; border-radius: 6px; cursor: pointer; font-size: 15px; }
   .hrow:hover { background: var(--panel-2); }
-  .hrow.sel { background: var(--panel-2); outline: 1px solid var(--blue); }
-  .hrow .t { font-family: var(--mono); color: var(--muted); }
+  .hrow.sel { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--sodium); }
+  .hrow .t { font-family: var(--mono); color: var(--muted); font-size: 13px; }
 
-  /* approval card */
+  /* approval: a change request, styled like a launch key */
   .approval {
-    position: fixed; right: 18px; bottom: 18px; width: min(560px, calc(100vw - 36px)); max-height: calc(100vh - 36px);
-    overflow: auto; background: #10183a; border: 2px solid var(--moon); border-radius: 22px; padding: 20px;
-    box-shadow: 0 20px 60px #000c, 0 0 40px #ffd76a33; transform: translateX(120%); transition: transform 0.45s cubic-bezier(.2,.9,.3,1.2);
-    z-index: 10;
+    position: fixed; right: 18px; bottom: 18px; width: min(560px, calc(100vw - 36px)); max-height: calc(100vh - 36px); overflow: auto;
+    background: #0F1E33; border: 1px solid var(--sodium); border-top: 6px solid var(--sodium); border-radius: 8px; padding: 18px;
+    box-shadow: 0 24px 70px #000d; transform: translateX(120%); transition: transform 0.4s cubic-bezier(.2, .9, .3, 1.1); z-index: 10;
   }
   .approval.show { transform: translateX(0); }
-  .approval h3 { margin: 0 0 4px; font-size: 26px; }
+  .approval .kicker { font-family: var(--mono); font-size: 13px; color: var(--sodium); }
+  .approval h3 { margin: 2px 0 2px; font-size: 26px; }
   .approval .sub { color: var(--muted); font-size: 15px; margin-bottom: 12px; }
-  .checks { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 6px; font-size: 17px; }
-  .approval pre { max-height: 190px; font-size: 13px; }
-  .approval .buttons { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-top: 14px; }
-  .approve { background: var(--green); color: #052117; font-size: 24px; padding: 16px; }
-  .reject { background: #3a1621; color: #ffb3bf; font-size: 22px; padding: 16px; border: 1px solid var(--red); }
-  .approval input { font: inherit; font-size: 15px; background: #060a17; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; width: 100%; }
-  .notified { font-size: 13px; color: var(--muted); margin-top: 10px; }
-  .kv { font-size: 16px; margin: 6px 0; }
-  .kv b { color: var(--moon); }
-  .offline { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: var(--red); color: white; padding: 6px 14px; border-radius: 999px; font-weight: 800; display: none; z-index: 20; }
+  .checks { list-style: none; padding: 0; margin: 10px 0 12px; display: grid; gap: 4px; font-family: var(--mono); font-size: 14px; }
+  .checks .y { color: var(--ok); }
+  .checks .w { color: var(--sodium); }
+  .approval pre { max-height: 180px; font-size: 12.5px; }
+  .approval input { font: inherit; font-size: 15px; background: #050C16; color: var(--text); border: 1px solid var(--line-2); border-radius: 6px; padding: 7px 10px; width: 100%; margin-top: 12px; }
+  .approval .buttons { display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px; margin-top: 12px; }
+  .approve { background: var(--ok); color: #04221A; border: none; font-size: 24px; font-weight: 700; padding: 15px; }
+  .reject { background: transparent; color: #FFB3C0; border: 1px solid var(--alarm); font-size: 20px; font-weight: 600; padding: 15px; }
+  .fine { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .offline { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: var(--alarm); color: #fff; padding: 6px 14px; border-radius: 6px; font-family: var(--mono); font-weight: 600; display: none; z-index: 20; }
+
+  @media (max-width: 1100px) {
+    .rail { grid-template-columns: auto 1fr auto; }
+    .state { justify-self: start; }
+    .incident { grid-column: 1 / -1; order: 5; }
+    .clock { font-size: 38px; }
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    .track { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 14px; }
+    .station:nth-child(6)::before { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
-<div class="offline" id="offline">Dashboard server unreachable…</div>
+<div class="offline" id="offline">Dashboard server unreachable</div>
 <div class="wrap">
-  <header class="top">
-    <div class="brand">🌙 <div>Night Shift<small>AI on-call engineer</small></div></div>
-    <div class="light" id="light"><span class="dot"></span><span id="lightText">All good</span></div>
-    <div class="inc-title" id="incTitle"></div>
-    <div class="timer" id="timer"><small>elapsed</small>--</div>
+  <header class="rail">
+    <div class="mark"><span class="moon">☾</span>Night Shift <small>on-call agent</small></div>
+    <div class="state" id="light"><span class="lamp"></span><span id="lightText">All clear</span></div>
+    <div class="incident" id="incTitle"></div>
+    <div class="clock" id="timer"><small>elapsed</small>T+ --</div>
   </header>
-  <div class="sponsors" id="sponsors"></div>
+  <div class="systems" id="sponsors"></div>
   <div id="banner"></div>
 
+  <section class="board" aria-label="Pipeline">
+    <ol class="track" id="track"></ol>
+    <div class="now" id="now"></div>
+  </section>
+
   <main class="grid">
-    <section class="left">
-      <div class="panel"><h2>Incident timeline</h2><ol class="timeline" id="timeline"></ol></div>
-      <div class="panel"><h2>Safety rules (enforced in code)</h2><ul class="rules" id="rules"></ul></div>
+    <section class="col">
+      <div class="panel"><h2>Flight log</h2><div class="log" id="log" aria-live="polite"></div></div>
+      <div class="panel"><h2>Guardrails, enforced in code</h2><ul class="rules" id="rules"></ul></div>
     </section>
     <section class="panel">
       <nav class="tabs" id="tabs"></nav>
@@ -238,26 +288,26 @@
   </main>
 
   <section class="panel history">
-    <h2>Incident history</h2>
+    <h2>Incidents tonight</h2>
     <div id="history"></div>
   </section>
 </div>
-<aside class="approval" id="approval"></aside>
+<aside class="approval" id="approval" aria-live="assertive"></aside>
 
 <script>
 const TABS = [
-  ["scrub", "🧽 Logs: before / after"],
-  ["tests", "🧪 Tests"],
-  ["diff", "📝 Diff"],
-  ["review", "🧐 Review"],
-  ["report", "📄 Report"],
-  ["activity", "📜 Activity"],
+  ["scrub", "Privacy scrub"],
+  ["tests", "Tests"],
+  ["diff", "Patch"],
+  ["review", "Review"],
+  ["report", "Report"],
+  ["activity", "System"],
 ];
+const SHORT = { detect: "Detect", scrub: "Scrub", sandbox: "Sandbox", reproduce: "Reproduce", fix: "Fix",
+  prove: "Replay", review: "Review", ask: "Approve", deploy: "Deploy", report: "Report" };
 const STEP_DEFAULTS = [
-  ["detect", "Detect", "Watcher"], ["scrub", "Scrub private data", "Nosana"], ["sandbox", "Spin up sandbox", "Daytona"],
-  ["reproduce", "Reproduce the bug", "Qwen + Daytona"], ["fix", "Write a fix", "Qwen + Daytona"],
-  ["prove", "Replay the crash", "Daytona"], ["review", "Code review", "Qwen"], ["ask", "Ask a human", "Alook"],
-  ["deploy", "Deploy + health check", "Night Shift"], ["report", "Incident report", "Qwen"],
+  ["detect", "Watcher"], ["scrub", "Nosana"], ["sandbox", "Daytona"], ["reproduce", "Qwen + Daytona"], ["fix", "Qwen + Daytona"],
+  ["prove", "Daytona"], ["review", "Qwen"], ["ask", "Alook"], ["deploy", "Night Shift"], ["report", "Qwen"],
 ];
 const ui = { selected: null, tab: "scrub", follow: true, offset: 0, data: null, cardFor: null };
 
@@ -267,13 +317,13 @@ function esc(value) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 function setHTML(el, html) {
-  if (el._html !== html) { el._html = html; el.innerHTML = html; }
+  if (el._html !== html) { el._html = html; el.innerHTML = html; return true; }
+  return false;
 }
 function nowServer() { return Date.now() / 1000 + ui.offset; }
 function clock(ts) { return ts ? new Date(ts * 1000).toLocaleTimeString([], { hour12: false }) : ""; }
-function secs(value) { return value == null ? "" : `+${Number(value).toFixed(1)}s`; }
-function getStep(inc, key) { return inc ? inc.steps.find((s) => s.key === key) : null; }
-function stepState(inc, key) { const s = getStep(inc, key); return s ? s.state : "pending"; }
+function stepState(inc, key) { const s = inc ? inc.steps.find((x) => x.key === key) : null; return s ? s.state : "pending"; }
+function brainName() { return (ui.data && ui.data.brain) || "Qwen"; }
 
 function highlightPii(text, values) {
   let html = esc(text);
@@ -342,108 +392,163 @@ function markdown(md) {
   if (inCode) out.push(`<pre>${esc(code.join("\n"))}</pre>`);
   return out.join("\n");
 }
+function notifyMark(n) {
+  if (n.ok) return "sent";
+  if (n.queued) return "queued";
+  if (n.stub) return "stub";
+  return "failed";
+}
 
 // ---------- rendering ----------
 function render(d) {
   const inc = d.current;
-  renderTop(d, inc);
-  renderSponsors(d);
-  renderBanner(d, inc);
-  renderTimeline(inc);
+  renderRail(d, inc);
+  renderSystems(d);
+  renderBanner(inc);
+  renderTrack(inc);
+  renderNow(d, inc);
+  renderLog(d, inc);
   renderRules(d, inc);
   renderTabs(inc);
   renderHistory(d, inc);
   renderApproval(inc);
 }
 
-function renderTop(d, inc) {
+function renderRail(d, inc) {
   const light = $("light");
-  let cls = "", text = "🟢 All good";
+  let cls = "", text = "All clear";
   if (d.status === "incident") {
-    const waiting = inc && inc.status === "awaiting_approval" && !ui.selected;
+    const waiting = inc && inc.status === "awaiting_approval";
     cls = waiting ? "wait" : "bad";
-    text = waiting ? "🟠 Waiting for you" : (inc && inc.status === "needs_human" ? "🔴 Needs a human" : "🔴 Incident");
+    text = waiting ? "Waiting for you" : (inc && inc.status === "needs_human" ? "Needs a human" : "Incident open");
   }
-  light.className = "light " + cls;
+  light.className = "state " + cls;
   setHTML($("lightText"), text);
   setHTML($("incTitle"), inc
-    ? `${esc(inc.title)}<small>${esc(inc.id)} · ${inc.count} failed request${inc.count === 1 ? "" : "s"} · ${esc(inc.status.replace("_", " "))}</small>`
-    : `<small>Watching ${esc(d.watcher.path)} every ${d.watcher.interval}s</small>`);
+    ? `<div class="title">${esc(inc.title)}</div><div class="meta">${esc(inc.id)} / ${inc.count} failed request${inc.count === 1 ? "" : "s"} / ${esc(inc.status.replace("_", " "))}</div>`
+    : `<div class="title">Watching the Kopi Shop</div><div class="meta">${esc(d.watcher.path)} / every ${d.watcher.interval}s</div>`);
 }
 
 function tickTimer() {
   const d = ui.data;
   const el = $("timer");
-  if (!d || !d.current) { el.innerHTML = "<small>elapsed</small>--"; return; }
+  if (!d || !d.current) { el.innerHTML = "<small>elapsed</small>T+ --"; return; }
   const inc = d.current;
-  const end = inc.resolved_at || (["investigating", "awaiting_approval", "deploying"].includes(inc.status) ? nowServer() : null);
+  const live = ["investigating", "awaiting_approval", "deploying"].includes(inc.status);
   const lastStep = Math.max(...inc.steps.map((s) => s.finished_at || s.started_at || 0));
-  const value = (end || lastStep || nowServer()) - inc.started_at;
-  el.innerHTML = `<small>${inc.resolved_at ? "resolved in" : "elapsed"}</small>${value.toFixed(1)}s`;
+  const end = inc.resolved_at || (live ? nowServer() : lastStep || nowServer());
+  el.innerHTML = `<small>${inc.resolved_at ? "resolved in" : "elapsed"}</small>T+${(end - inc.started_at).toFixed(1)}s`;
 }
 
-function renderSponsors(d) {
+function renderSystems(d) {
   const names = { daytona: "Daytona", brain: "Qwen Cloud", nosana: "Nosana", alook: "Alook" };
-  setHTML($("sponsors"), Object.entries(d.sponsors).map(([key, s]) =>
-    `<span class="chip ${s.ok ? "ok" : "off"}"><b>${s.ok ? "●" : "○"}</b> ${esc(s.name || names[key])} · ${esc(s.detail)}</span>`
-  ).join("") + `<span class="chip">👀 watcher ${d.watcher.alive ? "running" : "stopped"} · ${d.watcher.lines_seen} lines read</span>`);
+  const html = Object.entries(d.sponsors).map(([key, s]) => {
+    const cls = s.ok ? "on" : (key === "alook" || key === "nosana" ? "half" : "");
+    return `<span class="sys ${cls}"><span class="dot"></span><b>${esc(s.name || names[key])}</b> ${esc(s.detail)}</span>`;
+  }).join("") + `<span class="sys ${d.watcher.alive ? "on" : ""}"><span class="dot"></span><b>Watcher</b> ${d.watcher.lines_seen} lines read</span>`;
+  setHTML($("sponsors"), html);
 }
 
-function renderBanner(d, inc) {
+function renderBanner(inc) {
   let html = "";
   if (!inc) {
-    html = `<div class="banner idle"><div style="display:flex;align-items:center"><span class="moon">🌙</span>
-      <div>All quiet. Everyone's asleep 😴<small>Night Shift is watching the Kopi Shop logs. Break something!</small></div></div></div>`;
+    html = `<div class="banner idle"><div><div class="big">All quiet. Everyone's asleep.</div>
+      <div class="sub">Night Shift is tailing the shop's logs. Break something to start an incident.</div></div></div>`;
   } else if (inc.status === "resolved") {
     const secsTaken = Math.round(inc.resolved_at - inc.started_at);
     const rolled = inc.deploy && inc.deploy.rolled_back_at;
-    html = `<div class="banner ok"><div>✅ Resolved in ${secsTaken}s, nobody woke up.
-      <small>Approved by ${esc((inc.decision || {}).by)} · backup in ${esc(inc.deploy.backup_dir || "")}/</small></div>
-      ${rolled ? "" : `<button class="btn-ghost" onclick="rollback('${inc.id}')">↩ Rollback</button>`}</div>`;
+    html = `<div class="banner ok"><div><div class="big">Resolved in ${secsTaken}s. Nobody woke up.</div>
+      <div class="sub">Approved by ${esc((inc.decision || {}).by)} / backup in ${esc(inc.deploy.backup_dir || "")}/</div></div>
+      ${rolled ? "" : `<button class="btn-ghost" onclick="rollback('${inc.id}')">Roll back</button>`}</div>`;
   } else if (inc.status === "rolled_back") {
-    html = `<div class="banner warn"><div>↩ Rolled back<small>${esc(inc.status_detail)}</small></div></div>`;
+    html = `<div class="banner warn"><div><div class="big">Rolled back</div><div class="sub">${esc(inc.status_detail)}</div></div></div>`;
   } else if (inc.status === "needs_human") {
-    html = `<div class="banner bad"><div>🧑‍💻 Needs a human<small>${esc(inc.status_detail)}</small></div>
+    html = `<div class="banner bad"><div><div class="big">Needs a human</div><div class="sub">${esc(inc.status_detail)}</div></div>
       <button class="btn-ghost" onclick="dismiss('${inc.id}')">Close incident</button></div>`;
   } else if (inc.status === "rejected") {
-    html = `<div class="banner warn"><div>❌ Fix rejected<small>${esc(inc.status_detail)}</small></div></div>`;
+    html = `<div class="banner warn"><div><div class="big">Fix rejected</div><div class="sub">${esc(inc.status_detail)}</div></div></div>`;
   } else if (inc.status === "dismissed") {
-    html = `<div class="banner warn"><div>Closed by a human<small>${esc(inc.title)}</small></div></div>`;
+    html = `<div class="banner warn"><div><div class="big">Closed by a human</div><div class="sub">${esc(inc.title)}</div></div></div>`;
   }
   setHTML($("banner"), html);
 }
 
-function renderTimeline(inc) {
-  const brain = (ui.data && ui.data.brain) || "Qwen";
-  const steps = inc ? inc.steps : STEP_DEFAULTS.map(([key, label, sponsor]) => ({ key, label, sponsor: sponsor.replace("Qwen", brain), state: "pending", detail: "" }));
-  const icons = { pending: "◻️", running: '<span class="spin">⏳</span>', waiting: "🙋", done: "✅", failed: "❌", skipped: "⏭️" };
-  setHTML($("timeline"), steps.map((s, i) => {
-    const sponsorClass = s.sponsor.split(" ")[0];
-    const fallback = s.key === "scrub" && inc && inc.scrub && inc.scrub.fallback ? ' <span class="badge amber">fallback</span>' : "";
-    return `<li class="step ${s.state}">
-      <div class="icon">${icons[s.state] || "◻️"}</div>
-      <div><div class="name">${i + 1}. ${esc(s.label)}<span class="who ${esc(sponsorClass)}">${esc(s.sponsor)}</span>${fallback}</div>
-        <div class="detail">${esc(s.detail || "")}</div></div>
-      <div class="when">${s.at_elapsed != null ? `<b>${secs(s.at_elapsed)}</b>` : ""}${clock(s.finished_at || s.started_at)}</div>
+function steps(inc) {
+  if (inc) return inc.steps;
+  return STEP_DEFAULTS.map(([key, sponsor]) => ({ key, sponsor: sponsor.replace("Qwen", brainName()), state: "pending", detail: "" }));
+}
+
+function renderTrack(inc) {
+  const marks = { done: "✓", failed: "✕", waiting: "?" };
+  setHTML($("track"), steps(inc).map((s, i) => {
+    const lit = !["pending", "skipped"].includes(s.state) ? " lit" : "";
+    const label = marks[s.state] || String(i + 1);
+    const time = s.at_elapsed != null && s.state !== "pending" ? `+${Number(s.at_elapsed).toFixed(1)}s` : "";
+    return `<li class="station ${s.state}${lit}" title="${esc(s.detail || "")}">
+      <div class="node" aria-label="${esc(SHORT[s.key])}: ${esc(s.state)}">${label}</div>
+      <div class="st-name">${esc(SHORT[s.key])}</div>
+      <div class="st-who">${esc(s.sponsor)}</div>
+      <div class="st-time">${time}</div>
     </li>`;
   }).join(""));
 }
 
+function renderNow(d, inc) {
+  const el = $("now");
+  if (!inc) {
+    el.className = "now idle";
+    setHTML(el, `<span class="step">standing by</span><span class="text">Waiting for the first error in the shop's logs</span><span class="t">${d.watcher.errors_seen} errors seen</span>`);
+    return;
+  }
+  const list = inc.steps;
+  const active = list.find((s) => ["running", "waiting"].includes(s.state))
+    || [...list].reverse().find((s) => s.state === "failed")
+    || [...list].reverse().find((s) => s.state === "done");
+  if (!active) { setHTML(el, ""); return; }
+  const i = list.indexOf(active);
+  el.className = "now";
+  setHTML(el, `<span class="step">${String(i + 1).padStart(2, "0")} ${esc(SHORT[active.key])}</span>
+    <span class="text">${esc(active.detail || "")}</span>
+    <span class="t">${active.at_elapsed != null ? "T+" + Number(active.at_elapsed).toFixed(1) + "s" : ""}</span>`);
+}
+
+function renderLog(d, inc) {
+  const el = $("log");
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
+  let html;
+  if (!inc) {
+    html = `<div class="idle-line">night-shift watching ${esc(d.watcher.path)}</div>
+      <div class="idle-line">polling every ${d.watcher.interval}s, ${d.watcher.lines_seen} lines read, ${d.watcher.errors_seen} errors</div>
+      <div><span class="cursor"></span></div>`;
+  } else {
+    html = inc.events.map((e) => {
+      const m = e.message.match(/^\[([\w:-]+)\]\s*(.*)$/);
+      const tag = m ? m[1].split(":")[0] : "agent";
+      const msg = m ? m[2] : e.message;
+      const t = (e.at - inc.started_at).toFixed(1);
+      return `<div class="ln"><span class="t">+${t}</span><span class="tag ${tag.startsWith("guard") ? "guard" : ""}">${esc(tag)}</span><span class="msg">${esc(msg)}</span></div>`;
+    }).join("") + (["investigating", "awaiting_approval", "deploying"].includes(inc.status) ? `<div><span class="cursor"></span></div>` : "");
+  }
+  if (setHTML(el, html) && atBottom) el.scrollTop = el.scrollHeight;
+}
+
 function renderRules(d, inc) {
   const guards = inc ? inc.guards : [];
-  setHTML($("rules"), d.safety_rules.map((rule) => {
+  setHTML($("rules"), d.safety_rules.map((rule, i) => {
     const hits = guards.filter((g) => g.rule === rule.id).length;
-    let note = hits ? `<span class="hit">blocked ×${hits}</span>` : "";
+    let note = hits ? `<span class="hit blocked">blocked ${hits}×</span>` : "";
     if (rule.id === "locked-test" && inc && inc.regression && inc.regression.sha256) {
-      note = `<span class="hit green">🔒 ${esc(inc.regression.sha256.slice(0, 10))} · verified ×${inc.regression.verified || 0}</span>`;
+      note = `<span class="hit">sha256 ${esc(inc.regression.sha256.slice(0, 12))}, verified ${inc.regression.verified || 0}×</span>`;
     }
-    if (rule.id === "retry-limit" && inc && inc.fix_attempts) note = `<span class="hit green">attempt ${inc.fix_attempts}</span>`;
-    if (rule.id === "human-approval" && inc && inc.decision) note = `<span class="hit green">${esc(inc.decision.decision)}d by ${esc(inc.decision.by)}</span>`;
+    if (rule.id === "retry-limit" && inc && inc.fix_attempts) note = `<span class="hit">used ${inc.fix_attempts} of the attempts</span>`;
+    if (rule.id === "human-approval" && inc && inc.decision) note = `<span class="hit">${esc(inc.decision.decision)}d by ${esc(inc.decision.by)}</span>`;
     if (rule.id === "scrub" && inc && inc.scrub && inc.scrub.counts) {
       const n = Object.values(inc.scrub.counts).reduce((a, b) => a + b, 0);
-      note = `<span class="hit green">${n} values removed</span>`;
+      note = `<span class="hit">${n} private values removed</span>`;
     }
-    return `<li><span>${rule.icon}</span><span>${esc(rule.text)}${note}</span></li>`;
+    if (rule.id === "rollback" && inc && inc.deploy && inc.deploy.backup_dir) note = `<span class="hit">${esc(inc.deploy.backup_dir)}/</span>`;
+    if (rule.id === "sandbox-only" && inc && inc.sandbox && inc.sandbox.id) note = `<span class="hit">sandbox ${esc(String(inc.sandbox.id).slice(0, 12))}${inc.sandbox.deleted ? ", deleted" : ""}</span>`;
+    return `<li><span class="mark-i">${String(i + 1).padStart(2, "0")}</span><span>${esc(rule.text)}${note}</span></li>`;
   }).join(""));
 }
 
@@ -468,94 +573,90 @@ function renderTabs(inc) {
   }
   setHTML($("tabs"), TABS.map(([key, label]) =>
     `<button class="tab ${ui.tab === key ? "active" : ""}" onclick="pickTab('${key}')">${label}</button>`
-  ).join("") + `<button class="btn-ghost follow ${ui.follow ? "on" : ""}" onclick="toggleFollow()">${ui.follow ? "● following live" : "○ follow live"}</button>`);
+  ).join("") + `<button class="follow ${ui.follow ? "on" : ""}" onclick="toggleFollow()">${ui.follow ? "following live" : "follow live"}</button>`);
   const body = { scrub: tabScrub, tests: tabTests, diff: tabDiff, review: tabReview, report: tabReport, activity: tabActivity }[ui.tab];
   setHTML($("tabBody"), body(inc));
 }
 
-function waiting(icon, text) { return `<div class="placeholder"><span class="big">${icon}</span>${text}</div>`; }
+function waiting(glyph, text) { return `<div class="placeholder"><span class="glyph">${glyph}</span>${text}</div>`; }
 
 function tabScrub(inc) {
-  if (!inc) return waiting("🌙", "Waiting for trouble…");
+  if (!inc) return waiting("[ ]", "Customer data gets removed here before anything leaves this machine.");
   const scrub = inc.scrub || {};
   const before = displayEntry(inc.raw_before);
   if (!scrub.summary) {
-    return `<div class="label before">Before: raw log line (stays on this machine)</div>
-      <pre>${highlightPii(before, [])}</pre>${waiting('<span class="spin">🧽</span>', "Scrubbing…")}`;
+    return `<div class="cap before"><b>Before</b>: raw log line, stays on this machine</div><pre>${esc(before)}</pre>${waiting("...", "Scrubbing")}`;
   }
-  const counts = Object.entries(scrub.counts || {}).map(([k, n]) => `<span class="stat"><b>${n}</b> ${esc(k)}</span>`).join("");
-  const provider = `${esc(scrub.provider)}${scrub.model ? " · " + esc(scrub.model) : ""}`;
-  return `<div class="stats">
-      <span class="stat">Summarised by <b>${provider}</b> ${scrub.fallback ? '<span class="badge amber">fallback</span>' : '<span class="badge green">open-source model on Nosana</span>'}</span>
-      ${counts}<span class="stat">⏱ ${scrub.duration}s</span>
-    </div>
-    ${scrub.fallback && scrub.fallback_reason ? `<div class="stat" style="margin-bottom:10px">Why fallback: ${esc(scrub.fallback_reason)}</div>` : ""}
+  const counts = Object.entries(scrub.counts || {}).map(([k, n]) => `<span><b>${n}</b> ${esc(k.replace("_", " "))}</span>`).join("");
+  const model = `${esc(scrub.provider)}${scrub.model ? " / " + esc(scrub.model) : ""}`;
+  return `<div class="facts"><span>model <b>${model}</b></span>${counts}<span><b>${scrub.duration}s</b></span></div>
+    ${scrub.fallback ? `<div class="note">Fallback: ${esc(scrub.fallback_reason || "Nosana not configured")}</div>` : ""}
     <div class="two">
-      <div><div class="label before">🔴 Before: raw log line</div><pre>${highlightPii(before, scrub.pii_values)}</pre></div>
-      <div><div class="label after">🟢 After: all that leaves this machine</div><pre>${highlightRedacted(JSON.stringify(scrub.summary, null, 2))}</pre></div>
+      <div><div class="cap before"><b>Before</b>: raw log line</div><pre>${highlightPii(before, scrub.pii_values)}</pre></div>
+      <div><div class="cap after"><b>After</b>: all that leaves this machine</div><pre>${highlightRedacted(JSON.stringify(scrub.summary, null, 2))}</pre></div>
     </div>`;
 }
 
 function tabTests(inc) {
   if (!inc || (!inc.tests.length && !inc.replays.length)) {
-    return waiting('<span class="spin">📦</span>', inc ? "Booting the Daytona sandbox…" : "No tests yet.");
+    return waiting("...", inc ? "Booting the Daytona sandbox" : "Test runs from the sandbox show up here.");
   }
-  const replays = inc.replays.map((r) => `<div class="replay"><span>${r.target === "live" ? "🌐" : "📦"} ${esc(r.label)}</span>
-      <span class="code-big">${r.ok ? "✅" : "💥"} ${r.status ?? "?"}</span></div>`).join("");
+  const replays = inc.replays.map((r) => `<div class="replay ${r.ok ? "good" : "bad"}"><span class="where">${r.target === "live" ? "Live shop" : "Sandbox"}: ${esc(r.label)}</span>
+      <span class="code">HTTP ${r.status ?? "?"}</span></div>`).join("");
   const reg = inc.regression && inc.regression.code
-    ? `<details class="run"><summary><span class="grow">🔒 Locked regression test: ${esc(inc.regression.path)}</span><span class="badge blue">sha256 ${esc(inc.regression.sha256.slice(0, 12))}</span></summary><pre>${esc(inc.regression.code)}</pre></details>`
+    ? `<details class="run"><summary><span class="grow">Locked regression test: ${esc(inc.regression.path)}</span><span class="badge blue">sha256 ${esc(inc.regression.sha256.slice(0, 12))}</span></summary><pre>${esc(inc.regression.code)}</pre></details>`
     : "";
   const runs = [...inc.tests].reverse().map((t, i) => {
-    const expectFail = t.expect === "fail";
-    const badge = t.passed ? '<span class="badge green">🟢 PASS</span>'
-      : (expectFail && t.ok ? '<span class="badge red">🔴 FAILS (as it should)</span>' : '<span class="badge red">🔴 FAIL</span>');
-    const cls = t.passed ? "greenrun" : "redrun";
-    return `<details class="run ${cls}" ${i === 0 ? "open" : ""}><summary><span class="grow">${esc(t.title)}</span>${badge}</summary>
+    const badge = t.passed ? '<span class="badge green">PASS</span>'
+      : (t.expect === "fail" && t.ok ? '<span class="badge red">FAILS, as it should</span>' : '<span class="badge red">FAIL</span>');
+    return `<details class="run ${t.passed ? "pass" : "fail"}" ${i === 0 ? "open" : ""}><summary><span class="grow">${esc(t.title)}</span>${badge}</summary>
       <pre>${colorOutput(t.output.trim().split("\n").slice(-40).join("\n"))}</pre></details>`;
   }).join("");
   return `<div class="replays">${replays}</div>${reg}${runs}`;
 }
 
 function tabDiff(inc) {
-  if (!inc || !inc.diff) return waiting("📝", "No fix yet.");
-  return `<div class="kv"><b>Root cause:</b> ${esc(inc.root_cause)}</div>
-    <div class="kv"><b>Fix:</b> ${esc(inc.explanation)}</div>
-    <div class="kv" style="margin-bottom:10px"><b>Files:</b> ${esc(inc.changed_files.join(", "))} · attempt ${inc.fix_attempts}</div>
+  if (!inc || !inc.diff) return waiting("+ -", "The patch shows up here once it passes every test.");
+  return `<div class="kv"><b>Root cause</b> ${esc(inc.root_cause)}</div>
+    <div class="kv"><b>Fix</b> ${esc(inc.explanation)}</div>
+    <div class="facts"><span>files <b>${esc(inc.changed_files.join(", "))}</b></span><span>attempt <b>${inc.fix_attempts}</b></span></div>
     <pre class="diff" style="max-height:520px">${colorDiff(inc.diff)}</pre>`;
 }
 
 function tabReview(inc) {
-  if (!inc || !inc.review) return waiting("🧐", "No review yet.");
+  if (!inc || !inc.review) return waiting("?", "A second model reviews the patch before a human sees it.");
   const ok = inc.review.verdict === "approve";
-  return `<div class="verdict">${ok ? "👍 Reviewer approves" : "⚠️ Reviewer has concerns"}</div>
+  return `<div class="verdict" style="color:${ok ? "var(--ok)" : "var(--sodium)"}">${ok ? "Reviewer approves" : "Reviewer has concerns"}</div>
     <ul class="comments">${inc.review.comments.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>`;
 }
 
 function tabReport(inc) {
-  if (!inc || !inc.report_md) return waiting("📄", "The report is written at the end.");
-  return `<div class="kv" style="margin-bottom:8px">Saved to <b>${esc(inc.report_path)}</b> · <a style="color:var(--blue)" href="/api/incidents/${inc.id}/report.md" target="_blank">raw markdown</a></div>
+  if (!inc || !inc.report_md) return waiting("#", "The incident report is written at the end.");
+  return `<div class="facts"><span>saved <b>${esc(inc.report_path)}</b></span><a style="color:var(--signal)" href="/api/incidents/${inc.id}/report.md" target="_blank">raw markdown</a></div>
     <div class="md">${markdown(inc.report_md)}</div>`;
 }
 
 function tabActivity(inc) {
-  if (!inc) return waiting("📜", "Nothing yet.");
-  const sandbox = inc.sandbox && inc.sandbox.id
-    ? `<div class="stats"><span class="stat">📦 ${esc(inc.sandbox.id)} (Daytona ${esc(inc.sandbox.api)})</span>
-       <span class="stat">${esc(inc.sandbox.source || "")}</span>
-       ${inc.sandbox.synced && inc.sandbox.synced.length ? `<span class="stat">synced from live: ${esc(inc.sandbox.synced.join(", "))}</span>` : ""}
-       ${inc.sandbox.deleted ? '<span class="stat">🧹 deleted</span>' : ""}</div>` : "";
-  const notes = (inc.notifications || []).map((n) => `<span class="stat">${esc(n.channel)}: ${n.ok ? "✅" : (n.stub ? "stub" : "❌")} ${esc(n.detail || "")}</span>`).join("");
-  return `${sandbox}${notes ? `<div class="stats">${notes}</div>` : ""}
-    <div class="events">${[...inc.events].reverse().map((e) => `<div><span>${clock(e.at)}</span>${esc(e.message)}</div>`).join("")}</div>`;
+  if (!inc) return waiting("~", "Sandbox and notification details show up here.");
+  const sb = inc.sandbox || {};
+  const rows = [];
+  if (sb.id) {
+    rows.push(`<span>sandbox <b>${esc(sb.id)}</b></span>`, `<span>api <b>Daytona ${esc(sb.api)}</b></span>`);
+    if (sb.source) rows.push(`<span>code <b>${esc(sb.source)}</b></span>`);
+    if (sb.synced && sb.synced.length) rows.push(`<span>synced from live <b>${esc(sb.synced.join(", "))}</b></span>`);
+    rows.push(`<span>status <b>${sb.deleted ? "deleted" : "running"}</b></span>`);
+  }
+  const notes = (inc.notifications || []).map((n) => `<span>${esc(n.channel)} <b>${notifyMark(n)}</b> ${esc(n.detail || "")}</span>`);
+  return `<div class="facts" style="display:grid;gap:6px">${rows.join("")}</div>
+    ${notes.length ? `<h2 style="margin-top:14px">Notifications</h2><div class="facts" style="display:grid;gap:6px">${notes.join("")}</div>` : ""}`;
 }
 
 function renderHistory(d, inc) {
   if (!d.history.length) { setHTML($("history"), `<div style="color:var(--muted)">No incidents yet.</div>`); return; }
-  const icon = { resolved: "✅", investigating: "🔎", awaiting_approval: "🙋", deploying: "🚀", needs_human: "🧑‍💻", rejected: "❌", rolled_back: "↩️", dismissed: "💤" };
-  setHTML($("history"), (ui.selected ? `<button class="btn-ghost" style="margin-bottom:8px" onclick="selectIncident(null)">← Back to live view</button>` : "") +
-    d.history.map((h) => `<div class="hrow ${inc && inc.id === h.id && ui.selected ? "sel" : ""}" onclick="selectIncident('${h.id}')">
-      <span class="t">${clock(h.started_at)}</span><span>${icon[h.status] || "•"} ${esc(h.title)}</span>
-      <span class="t">×${h.count}</span><span class="t">${h.resolved_at ? Math.round(h.resolved_at - h.started_at) + "s" : esc(h.status.replace("_", " "))}</span>
+  setHTML($("history"), (ui.selected ? `<button class="btn-ghost" style="margin-bottom:8px" onclick="selectIncident(null)">Back to live view</button>` : "") +
+    d.history.map((h) => `<div class="hrow ${inc && inc.id === h.id && ui.selected ? "sel" : ""}" tabindex="0" onclick="selectIncident('${h.id}')">
+      <span class="t">${clock(h.started_at)}</span><span>${esc(h.title)}</span>
+      <span class="t">${h.count}×</span><span class="t">${h.resolved_at ? Math.round(h.resolved_at - h.started_at) + "s" : esc(h.status.replace("_", " "))}</span>
     </div>`).join(""));
 }
 
@@ -571,26 +672,28 @@ function renderApproval(inc) {
   let name = "On-call engineer";
   try { name = localStorage.getItem("nightshift-name") || name; } catch (e) {}
   const reviewOk = r.review_verdict === "approve";
-  const notified = (inc.notifications || []).map((n) => `${esc(n.channel)} ${n.ok ? "✅" : (n.stub ? "(stub)" : "❌")}`).join(" · ");
+  const replayOk = r.replay_status && r.replay_status < 500;
+  const notified = (inc.notifications || []).map((n) => `${esc(n.channel)} ${notifyMark(n)}`).join(", ");
   card.innerHTML = `
-    <h3>🙋 Approve this fix?</h3>
+    <div class="kicker">change request / ${esc(inc.id)}</div>
+    <h3>Approve this fix?</h3>
     <div class="sub">${esc(r.title)}</div>
-    <div class="kv"><b>What happened:</b> ${esc(r.summary)}</div>
-    <div class="kv"><b>Root cause:</b> ${esc(r.root_cause)}</div>
-    <div class="kv"><b>Fix:</b> ${esc(r.explanation)}</div>
+    <div class="kv"><b>What happened</b> ${esc(r.summary)}</div>
+    <div class="kv"><b>Root cause</b> ${esc(r.root_cause)}</div>
+    <div class="kv"><b>Fix</b> ${esc(r.explanation)}</div>
     <ul class="checks">
-      <li>✅ Tests in the sandbox: ${esc(r.tests.passed)}</li>
-      <li>✅ Regression test: 🔴 before → 🟢 after (${esc(r.new_test)})</li>
-      <li>${r.replay_status && r.replay_status < 500 ? "✅" : "⚠️"} Crashing request replayed: HTTP ${esc(r.replay_status)}</li>
-      <li>${reviewOk ? "👍" : "⚠️"} Reviewer: ${esc(r.review_verdict)}${r.review_comments.length ? " · " + esc(r.review_comments[0]) : ""}</li>
+      <li class="y">[✓] sandbox tests: ${esc(r.tests.passed)}</li>
+      <li class="y">[✓] regression test failed before, passes after</li>
+      <li class="${replayOk ? "y" : "w"}">[${replayOk ? "✓" : "!"}] crashing request replayed: HTTP ${esc(r.replay_status)}</li>
+      <li class="${reviewOk ? "y" : "w"}">[${reviewOk ? "✓" : "!"}] reviewer: ${esc(r.review_verdict)}</li>
     </ul>
     <pre class="diff">${colorDiff(r.diff)}</pre>
-    <div style="margin-top:12px"><input id="approverName" value="${esc(name)}" aria-label="Your name"></div>
+    <input id="approverName" value="${esc(name)}" aria-label="Your name">
     <div class="buttons">
-      <button class="approve" onclick="decide('${inc.id}', 'approve')">✅ Approve</button>
-      <button class="reject" onclick="decide('${inc.id}', 'reject')">❌ Reject</button>
+      <button class="approve" onclick="decide('${inc.id}', 'approve')">Approve and deploy</button>
+      <button class="reject" onclick="decide('${inc.id}', 'reject')">Reject</button>
     </div>
-    <div class="notified">Deploys ${esc(r.changed_files.join(", "))} + ${esc(r.new_test)} to the live shop, with a backup. Notified: ${notified}</div>`;
+    <div class="fine">Deploys ${esc(r.changed_files.join(", "))} and ${esc(r.new_test)} with a backup. Notified: ${notified}</div>`;
 }
 
 // ---------- actions ----------

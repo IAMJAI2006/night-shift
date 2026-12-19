@@ -37,8 +37,10 @@ def format_report_markdown(report: dict) -> str:
     ]
     for comment in report.get("review_comments", [])[:4]:
         lines.append(f"  • {comment}")
+    incident_id = report.get("incident_id", "")
     lines += ["", "```diff", report.get("diff", "")[:3000], "```", "",
-              f"Approve or reject: {report.get('dashboard_url', config.DASHBOARD_URL)}"]
+              f"Reply **approve {incident_id}** or **reject {incident_id}** here, "
+              f"or use the dashboard: {report.get('dashboard_url', config.DASHBOARD_URL)}"]
     return "\n".join(lines)
 
 
@@ -68,42 +70,44 @@ class DashboardNotifier(Notifier):
 
 
 class AlookNotifier(Notifier):
-    """Posts the incident report to an Alook room.
+    """Hands the incident to the team's Alook room.
 
-    =====================================================================
-    TODO(ALOOK): STUB. Wire this up once the Alook team says how to post
-    to a room from code. What's needed:
-      1. How to authenticate (API key? token? where to get it?)
-      2. The endpoint or SDK call that posts a message into a room
-      3. Whether a room message can carry buttons, or only text/links
-         (if only text, the dashboard link in the message is enough)
-      4. Optional: can an Alook room call back into Night Shift?
-         If so, point it at POST /api/incidents/{id}/approve
-    Put the call in _post() below. Config lives in .env:
-      ALOOK_ENABLED=true, ALOOK_ROOM=..., ALOOK_API_KEY=...
-    =====================================================================
+    Alook brings the coding agents a team already runs (Claude Code, Codex, ...) into shared
+    rooms with humans. Night Shift therefore talks to the room through an agent: every message
+    is written to alook_outbox/, and the agent you added to the room relays it, then turns a
+    human's "approve <id>" or "reject <id>" into a call to Night Shift's approval API.
+    The agent's instructions are in docs/ALOOK_AGENT.md.
+
+    If Alook exposes a direct posting API, put the call in _post() and set ALOOK_ENABLED=true;
+    the outbox keeps working either way.
     """
 
     name = "alook"
 
     def notify_team(self, report: dict) -> dict:
         message = format_report_markdown(report)
-        if not config.ALOOK_ENABLED:
-            return {"channel": self.name, "ok": False, "stub": True,
-                    "detail": "stub: not wired up yet (set ALOOK_ENABLED once _post() is written)",
-                    "preview": message}
-        try:
-            self._post(message, report)
-            return {"channel": self.name, "ok": True, "detail": f"posted to room {config.ALOOK_ROOM}"}
-        except NotImplementedError:
-            return {"channel": self.name, "ok": False, "stub": True,
-                    "detail": "stub: AlookNotifier._post() is not written yet", "preview": message}
-        except Exception as exc:
-            return {"channel": self.name, "ok": False, "detail": f"Alook post failed: {exc}"}
+        path = self._write_outbox(report, message)
+        if config.ALOOK_ENABLED:
+            try:
+                self._post(message, report)
+                return {"channel": self.name, "ok": True, "detail": f"posted to room {config.ALOOK_ROOM}"}
+            except NotImplementedError:
+                pass
+            except Exception as exc:
+                return {"channel": self.name, "ok": False, "queued": True,
+                        "detail": f"direct post failed ({exc}); queued in {path}"}
+        return {"channel": self.name, "ok": False, "queued": True,
+                "detail": f"queued for the room agent: {path}", "preview": message}
+
+    def _write_outbox(self, report: dict, message: str) -> str:
+        outbox = config.ROOT / "alook_outbox"
+        outbox.mkdir(parents=True, exist_ok=True)
+        name = f"{report.get('incident_id', 'incident')}-{report.get('kind', 'note')}.md"
+        (outbox / name).write_text(message + "\n", encoding="utf-8")
+        return f"alook_outbox/{name}"
 
     def _post(self, message: str, report: dict) -> None:
-        # TODO(ALOOK): replace with the real call, for example:
-        #   httpx.post(<alook endpoint>, headers={...}, json={"room": config.ALOOK_ROOM, "text": message})
+        # Direct posting, once Alook documents an API for it.
         raise NotImplementedError
 
 

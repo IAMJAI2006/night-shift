@@ -142,7 +142,7 @@ def scrub_incident(entries: List[dict], error_type: str, location: str, count: i
             summary = factory().ask(
                 llm.SUMMARIZE_SYSTEM,
                 llm.summarize_prompt(log_lines, count, error_type, location),
-                max_tokens=1200,
+                max_tokens=2500,  # reasoning models think before they answer
                 guard=guard,
             )
             provider, model = name, model_name

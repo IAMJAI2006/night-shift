@@ -168,7 +168,7 @@ def brain():
 
 
 def nosana() -> JsonLLM:
-    return JsonLLM("Nosana", config.NOSANA_BASE_URL, config.NOSANA_API_KEY, config.NOSANA_MODEL, timeout=30)
+    return JsonLLM("Nosana", config.NOSANA_BASE_URL, config.NOSANA_API_KEY, config.NOSANA_MODEL, timeout=60)
 
 
 # --------------------------------------------------------------------------------------

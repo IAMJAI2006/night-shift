@@ -6,6 +6,7 @@ Run from the project root:  uvicorn night_shift.main:app --port 8000
 
 from __future__ import annotations
 
+import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -38,12 +39,27 @@ SAFETY_RULES = [
 ]
 
 
+def keep_nosana_warm(stop: threading.Event) -> None:
+    """Ping the Nosana model every 4 minutes so it is loaded on the GPU when an incident hits."""
+    from . import llm
+    while not stop.is_set():
+        try:
+            llm.nosana().ask("Reply with one JSON object only.", 'Return {"ok": true}', max_tokens=400)
+        except Exception as exc:
+            print(f"[night-shift] Nosana keep-warm ping failed: {exc}", flush=True)
+        stop.wait(240)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     config.SHOP_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     watcher.start()
+    stop_warm = threading.Event()
+    if config.nosana_configured():
+        threading.Thread(target=keep_nosana_warm, args=(stop_warm,), daemon=True, name="nosana-warm").start()
     print(f"[night-shift] watching {config.SHOP_LOG_PATH} every {config.POLL_SECONDS:.0f}s", flush=True)
     yield
+    stop_warm.set()
     watcher.stop()
 
 
@@ -61,7 +77,8 @@ def sponsors() -> dict:
                    "detail": config.NOSANA_MODEL if config.nosana_configured()
                    else (f"off (USE_NOSANA=false): {config.BRAIN_LABEL} fallback" if not config.USE_NOSANA
                          else f"endpoint missing: {config.BRAIN_LABEL} fallback")},
-        "alook": {"ok": config.ALOOK_ENABLED, "detail": "room " + config.ALOOK_ROOM if config.ALOOK_ENABLED else "stub"},
+        "alook": {"ok": config.ALOOK_ENABLED,
+                  "detail": "room " + config.ALOOK_ROOM if config.ALOOK_ENABLED else "outbox for the room agent"},
     }
 
 

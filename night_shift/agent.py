@@ -722,9 +722,13 @@ class Pipeline(threading.Thread):
             inc.status_detail = "Waiting for a human to approve the fix"
         results = self.m.notifier.notify_team(report)
         inc.set(notifications=results)
-        channels = " · ".join(
-            f"{r['channel']} {'✅' if r.get('ok') else ('(stub)' if r.get('stub') else '❌')}" for r in results
-        )
+        def mark(r: dict) -> str:
+            if r.get("ok"):
+                return "✅ sent"
+            if r.get("queued"):
+                return "📬 queued for the room"
+            return "(stub)" if r.get("stub") else "❌ failed"
+        channels = " · ".join(f"{r['channel']} {mark(r)}" for r in results)
         inc.step("ask", "waiting", f"Waiting for a human… {channels}")
         asked_at = time.time()
         inc.decision_event.wait()
