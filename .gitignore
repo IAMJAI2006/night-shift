@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+logs/*.log
+backups/*
+!backups/.gitkeep
+reports/*
+!reports/.gitkeep
+.*.nightshift.tmp
+kopi_shop/tests/test_regression*.py
