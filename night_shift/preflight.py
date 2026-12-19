@@ -36,7 +36,7 @@ def brain():
 
 def nosana():
     if not config.nosana_configured():
-        raise RuntimeError("not configured (USE_NOSANA / NOSANA_BASE_URL / NOSANA_MODEL): {config.BRAIN_LABEL} will be the fallback")
+        raise RuntimeError(f"not configured (USE_NOSANA / NOSANA_BASE_URL / NOSANA_MODEL): {config.BRAIN_LABEL} will be the fallback")
     answer = llm.nosana().ask("Reply with one JSON object only.", 'Return {"ok": true}', max_tokens=40)
     return f"{config.NOSANA_MODEL} answered {answer}"
 

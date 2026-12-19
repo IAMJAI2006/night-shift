@@ -123,24 +123,18 @@ class ClaudeJSON:
         self.model = model
         self.anthropic = anthropic
         self.client = anthropic.Anthropic(api_key=api_key, timeout=timeout, max_retries=1)
-        self.send_temperature = True
 
     def _complete(self, system: str, messages: List[dict], max_tokens: int, temperature: float) -> str:
-        for _ in range(2):
-            kwargs = {"model": self.model, "system": system, "messages": messages, "max_tokens": max_tokens}
-            if self.send_temperature:
-                kwargs["temperature"] = temperature
-            try:
-                response = self.client.messages.create(**kwargs)
-                return "".join(getattr(block, "text", "") for block in response.content)
-            except self.anthropic.BadRequestError as exc:
-                if self.send_temperature and "temperature" in str(exc).lower():
-                    self.send_temperature = False
-                    continue
-                raise LLMError(f"Claude rejected the request: {exc}") from exc
-            except Exception as exc:
-                raise LLMError(f"Claude call failed: {exc}") from exc
-        raise LLMError("Claude kept rejecting the request")
+        # Current Anthropic SDKs take no sampling settings (temperature etc.), so none are sent.
+        try:
+            response = self.client.messages.create(
+                model=self.model, system=system, messages=messages, max_tokens=max_tokens,
+            )
+        except self.anthropic.BadRequestError as exc:
+            raise LLMError(f"Claude rejected the request: {exc}") from exc
+        except Exception as exc:
+            raise LLMError(f"Claude call failed: {exc}") from exc
+        return "".join(getattr(block, "text", "") for block in response.content)
 
     def ask(self, system: str, user: str, *, max_tokens: int = 4000, temperature: float = 0.2,
             guard: Optional[Callable[[str], str]] = None) -> dict:
