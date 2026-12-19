@@ -476,15 +476,15 @@ class Pipeline(threading.Thread):
 
     def step_reproduce(self) -> None:
         inc, sb = self.inc, self.sb
-        self.begin("reproduce", "Asking Qwen for a regression test…")
+        self.begin("reproduce", f"Asking {config.BRAIN_LABEL} for a regression test…")
         test_path = "tests/test_regression.py"
         if test_path in self.live:
             test_path = f"tests/test_regression_{inc.id.replace('-', '_')}.py"
         feedback = ""
         for attempt in range(1, config.MAX_REPRO_TRIES + 1):
-            inc.step("reproduce", "running", f"Try {attempt}/{config.MAX_REPRO_TRIES}: Qwen is writing a regression test…")
+            inc.step("reproduce", "running", f"Try {attempt}/{config.MAX_REPRO_TRIES}: {config.BRAIN_LABEL} is writing a regression test…")
             try:
-                answer = llm.qwen().ask(
+                answer = llm.brain().ask(
                     llm.REPRODUCE_SYSTEM,
                     llm.reproduce_prompt(inc.summary, inc.method, inc.path, inc.sample_request,
                                          sorted(self.live), self.source_files_for_llm(), test_path, feedback),
@@ -584,7 +584,7 @@ class Pipeline(threading.Thread):
 
     def step_fix_and_prove(self) -> None:
         inc, sb = self.inc, self.sb
-        self.begin("fix", "Qwen is writing a fix…")
+        self.begin("fix", f"{config.BRAIN_LABEL} is writing a fix…")
         originals = {path: data.decode("utf-8", errors="replace") for path, data in self.live.items()}
         previous_errors: List[str] = []
         failing_output = self.repro_output
@@ -592,9 +592,9 @@ class Pipeline(threading.Thread):
 
         for attempt in range(1, config.MAX_FIX_ATTEMPTS + 1):
             inc.set(fix_attempts=attempt)
-            inc.step("fix", "running", f"Attempt {attempt}/{config.MAX_FIX_ATTEMPTS}: Qwen is writing a fix…")
+            inc.step("fix", "running", f"Attempt {attempt}/{config.MAX_FIX_ATTEMPTS}: {config.BRAIN_LABEL} is writing a fix…")
             try:
-                answer = llm.qwen().ask(
+                answer = llm.brain().ask(
                     llm.FIX_SYSTEM,
                     llm.fix_prompt(inc.summary, inc.root_cause, self.source_files_for_llm(),
                                    inc.regression["path"], inc.regression["code"], failing_output, previous_errors),
@@ -675,12 +675,12 @@ class Pipeline(threading.Thread):
     # ---- step 7: review ------------------------------------------------------------
     def step_review(self) -> None:
         inc = self.inc
-        self.begin("review", "Qwen is reviewing the diff…")
+        self.begin("review", f"{config.BRAIN_LABEL} is reviewing the diff…")
         with LOCK:
             tests = [f"- {t['title']}: exit {t['exit_code']} ({pytest_counts(t['output'])})" for t in inc.tests]
             replays = [f"- {r['label']}: HTTP {r['status']}" for r in inc.replays]
         try:
-            answer = llm.qwen().ask(
+            answer = llm.brain().ask(
                 llm.REVIEW_SYSTEM,
                 llm.review_prompt(inc.root_cause, inc.diff, "\n".join(tests), "\n".join(replays)),
                 max_tokens=900, guard=self.guard,
@@ -819,14 +819,14 @@ class Pipeline(threading.Thread):
 
     def step_report(self) -> None:
         inc = self.inc
-        self.begin("report", "Qwen is writing the incident report…")
+        self.begin("report", f"{config.BRAIN_LABEL} is writing the incident report…")
         data = self.report_data()
         try:
-            answer = llm.qwen().ask(llm.REPORT_SYSTEM, llm.report_prompt(data), max_tokens=1500, guard=self.guard)
+            answer = llm.brain().ask(llm.REPORT_SYSTEM, llm.report_prompt(data), max_tokens=1500, guard=self.guard)
             markdown = str(answer.get("markdown") or "").strip()
             if not markdown:
                 raise llm.LLMError("empty report")
-            source = "Qwen"
+            source = config.BRAIN_LABEL
         except Exception as exc:
             inc.log(f"Report fallback: {exc}")
             markdown, source = self.fallback_report(data), "template"

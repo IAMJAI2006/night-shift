@@ -26,6 +26,12 @@ DAYTONA_API = _str("DAYTONA_API", "auto").lower()  # auto | v2 | v0
 DAYTONA_IMAGE = _str("DAYTONA_IMAGE")  # blank = Daytona's default image
 DAYTONA_FALLBACK_IMAGE = _str("DAYTONA_FALLBACK_IMAGE", "python:3.12")
 
+# Which model writes tests, fixes, reviews and reports: qwen (Qwen Cloud) or claude (Anthropic API)
+LLM_PROVIDER = _str("LLM_PROVIDER", "qwen").lower()
+ANTHROPIC_API_KEY = _str("ANTHROPIC_API_KEY")
+CLAUDE_MODEL = _str("CLAUDE_MODEL", "claude-sonnet-5-5")
+BRAIN_LABEL = "Claude" if LLM_PROVIDER == "claude" else "Qwen"
+
 QWEN_BASE_URL = _str("QWEN_BASE_URL")
 QWEN_API_KEY = _str("QWEN_API_KEY")
 QWEN_MODEL = _str("QWEN_MODEL")
@@ -57,6 +63,18 @@ MAX_FIX_ATTEMPTS = 3
 
 def qwen_configured() -> bool:
     return bool(QWEN_BASE_URL and QWEN_API_KEY and QWEN_MODEL)
+
+
+def claude_configured() -> bool:
+    return bool(ANTHROPIC_API_KEY and CLAUDE_MODEL)
+
+
+def brain_configured() -> bool:
+    return claude_configured() if LLM_PROVIDER == "claude" else qwen_configured()
+
+
+def brain_model() -> str:
+    return CLAUDE_MODEL if LLM_PROVIDER == "claude" else QWEN_MODEL
 
 
 def nosana_configured() -> bool:

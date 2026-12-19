@@ -4,5 +4,6 @@ uvicorn[standard]>=0.27
 httpx>=0.27
 pytest>=8
 openai>=1.40
+anthropic>=0.40
 python-dotenv>=1.0
 daytona[v0-sdk]>=2.17

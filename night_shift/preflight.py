@@ -29,14 +29,14 @@ def check(name, fn):
         print(f"❌ {name} ({time.time() - started:.1f}s): {exc}", flush=True)
 
 
-def qwen():
-    answer = llm.qwen().ask("Reply with one JSON object only.", 'Return {"ok": true, "model": "<your name>"}', max_tokens=60)
-    return f"{config.QWEN_MODEL} answered {answer}"
+def brain():
+    answer = llm.brain().ask("Reply with one JSON object only.", 'Return {"ok": true, "model": "<your name>"}', max_tokens=60)
+    return f"{config.brain_model()} answered {answer}"
 
 
 def nosana():
     if not config.nosana_configured():
-        raise RuntimeError("not configured (USE_NOSANA / NOSANA_BASE_URL / NOSANA_MODEL): Qwen will be the fallback")
+        raise RuntimeError("not configured (USE_NOSANA / NOSANA_BASE_URL / NOSANA_MODEL): {config.BRAIN_LABEL} will be the fallback")
     answer = llm.nosana().ask("Reply with one JSON object only.", 'Return {"ok": true}', max_tokens=40)
     return f"{config.NOSANA_MODEL} answered {answer}"
 
@@ -80,7 +80,7 @@ def daytona():
 if __name__ == "__main__":
     print("Night Shift preflight\n")
     check("Kopi Shop running", shop)
-    check("Qwen Cloud", qwen)
+    check(f"{config.BRAIN_LABEL} ({config.LLM_PROVIDER})", brain)
     check("Nosana", nosana)
     check("Daytona sandbox: create, clone, install, test, delete", daytona)
     print("\nAlook: stub (see AlookNotifier in night_shift/notifier.py)")

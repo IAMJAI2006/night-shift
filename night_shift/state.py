@@ -9,6 +9,8 @@ import uuid
 from datetime import datetime
 from typing import Dict, List, Optional
 
+from . import config
+
 STEP_DEFS = [
     {"key": "detect", "label": "Detect", "sponsor": "Watcher"},
     {"key": "scrub", "label": "Scrub private data", "sponsor": "Nosana"},
@@ -158,6 +160,7 @@ class Incident:
             for d in STEP_DEFS:
                 s = dict(self.steps[d["key"]])
                 s.update(d)
+                s["sponsor"] = s["sponsor"].replace("Qwen", config.BRAIN_LABEL)
                 if s["finished_at"]:
                     s["at_elapsed"] = round(s["finished_at"] - self.started_at, 1)
                 elif s["started_at"]:

@@ -30,7 +30,7 @@ watcher = LogWatcher(config.SHOP_LOG_PATH, manager.on_log_error, interval=config
 SAFETY_RULES = [
     {"id": "human-approval", "icon": "🔒", "text": "The live app only changes after a human approves"},
     {"id": "sandbox-only", "icon": "📦", "text": "Every experiment runs inside a Daytona sandbox"},
-    {"id": "scrub", "icon": "🧽", "text": "Only scrubbed data ever reaches Qwen"},
+    {"id": "scrub", "icon": "🧽", "text": f"Only scrubbed data ever reaches {config.BRAIN_LABEL}"},
     {"id": "locked-test", "icon": "🧪", "text": "Regression test is hashed and locked once it fails"},
     {"id": "no-test-edits", "icon": "🚫", "text": "Patches that touch tests are rejected"},
     {"id": "retry-limit", "icon": "🔁", "text": f"Max {config.MAX_FIX_ATTEMPTS} fix attempts, then a human takes over"},
@@ -54,10 +54,13 @@ def sponsors() -> dict:
     return {
         "daytona": {"ok": config.daytona_configured(),
                     "detail": f"SDK api={config.DAYTONA_API}" if config.daytona_configured() else "DAYTONA_API_KEY missing"},
-        "qwen": {"ok": config.qwen_configured(), "detail": config.QWEN_MODEL or "QWEN_* missing"},
+        "brain": {"ok": config.brain_configured(),
+                  "name": "Claude API" if config.LLM_PROVIDER == "claude" else "Qwen Cloud",
+                  "detail": config.brain_model() or ("ANTHROPIC_API_KEY missing" if config.LLM_PROVIDER == "claude" else "QWEN_* missing")},
         "nosana": {"ok": config.nosana_configured(),
                    "detail": config.NOSANA_MODEL if config.nosana_configured()
-                   else ("off (USE_NOSANA=false): Qwen fallback" if not config.USE_NOSANA else "endpoint missing: Qwen fallback")},
+                   else (f"off (USE_NOSANA=false): {config.BRAIN_LABEL} fallback" if not config.USE_NOSANA
+                         else f"endpoint missing: {config.BRAIN_LABEL} fallback")},
         "alook": {"ok": config.ALOOK_ENABLED, "detail": "room " + config.ALOOK_ROOM if config.ALOOK_ENABLED else "stub"},
     }
 
@@ -81,6 +84,7 @@ def status(incident: Optional[str] = None):
         "sponsors": sponsors(),
         "safety_rules": SAFETY_RULES,
         "shop_url": config.SHOP_URL,
+        "brain": config.BRAIN_LABEL,
     }
 
 

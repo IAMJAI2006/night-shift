@@ -113,7 +113,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .who.Nosana { color: #7ee0c3; border-color: #2a6b5b; }
   .who.Daytona { color: #9ec1ff; border-color: #2c4c86; }
-  .who.Qwen { color: #c7a8ff; border-color: #4d3a85; }
+  .who.Qwen, .who.Claude { color: #c7a8ff; border-color: #4d3a85; }
   .who.Alook { color: #ffcf8a; border-color: #7a5520; }
 
   /* safety */
@@ -383,9 +383,9 @@ function tickTimer() {
 }
 
 function renderSponsors(d) {
-  const names = { daytona: "Daytona", qwen: "Qwen Cloud", nosana: "Nosana", alook: "Alook" };
+  const names = { daytona: "Daytona", brain: "Qwen Cloud", nosana: "Nosana", alook: "Alook" };
   setHTML($("sponsors"), Object.entries(d.sponsors).map(([key, s]) =>
-    `<span class="chip ${s.ok ? "ok" : "off"}"><b>${s.ok ? "●" : "○"}</b> ${names[key]} · ${esc(s.detail)}</span>`
+    `<span class="chip ${s.ok ? "ok" : "off"}"><b>${s.ok ? "●" : "○"}</b> ${esc(s.name || names[key])} · ${esc(s.detail)}</span>`
   ).join("") + `<span class="chip">👀 watcher ${d.watcher.alive ? "running" : "stopped"} · ${d.watcher.lines_seen} lines read</span>`);
 }
 
@@ -414,7 +414,8 @@ function renderBanner(d, inc) {
 }
 
 function renderTimeline(inc) {
-  const steps = inc ? inc.steps : STEP_DEFAULTS.map(([key, label, sponsor]) => ({ key, label, sponsor, state: "pending", detail: "" }));
+  const brain = (ui.data && ui.data.brain) || "Qwen";
+  const steps = inc ? inc.steps : STEP_DEFAULTS.map(([key, label, sponsor]) => ({ key, label, sponsor: sponsor.replace("Qwen", brain), state: "pending", detail: "" }));
   const icons = { pending: "◻️", running: '<span class="spin">⏳</span>', waiting: "🙋", done: "✅", failed: "❌", skipped: "⏭️" };
   setHTML($("timeline"), steps.map((s, i) => {
     const sponsorClass = s.sponsor.split(" ")[0];
@@ -491,7 +492,7 @@ function tabScrub(inc) {
     ${scrub.fallback && scrub.fallback_reason ? `<div class="stat" style="margin-bottom:10px">Why fallback: ${esc(scrub.fallback_reason)}</div>` : ""}
     <div class="two">
       <div><div class="label before">🔴 Before: raw log line</div><pre>${highlightPii(before, scrub.pii_values)}</pre></div>
-      <div><div class="label after">🟢 After: what Qwen gets</div><pre>${highlightRedacted(JSON.stringify(scrub.summary, null, 2))}</pre></div>
+      <div><div class="label after">🟢 After: all that leaves this machine</div><pre>${highlightRedacted(JSON.stringify(scrub.summary, null, 2))}</pre></div>
     </div>`;
 }
 

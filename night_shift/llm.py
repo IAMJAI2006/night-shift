@@ -1,4 +1,4 @@
-"""OpenAI-compatible JSON calls (Qwen Cloud and the Nosana-hosted model) and the prompts."""
+"""JSON calls to the "brain" model (Qwen Cloud or Claude) and the Nosana-hosted model, plus the prompts."""
 
 from __future__ import annotations
 
@@ -112,6 +112,65 @@ def qwen() -> JsonLLM:
         raise LLMError("Qwen is not configured: set QWEN_BASE_URL, QWEN_API_KEY and QWEN_MODEL in .env")
     return JsonLLM("Qwen", config.QWEN_BASE_URL, config.QWEN_API_KEY, config.QWEN_MODEL, timeout=150,
                    qwen_options=True)
+
+
+class ClaudeJSON:
+    """Claude via the Anthropic API, with the same ask() as JsonLLM."""
+
+    def __init__(self, model: str, api_key: str, timeout: float = 150):
+        import anthropic
+        self.label = "Claude"
+        self.model = model
+        self.anthropic = anthropic
+        self.client = anthropic.Anthropic(api_key=api_key, timeout=timeout, max_retries=1)
+        self.send_temperature = True
+
+    def _complete(self, system: str, messages: List[dict], max_tokens: int, temperature: float) -> str:
+        for _ in range(2):
+            kwargs = {"model": self.model, "system": system, "messages": messages, "max_tokens": max_tokens}
+            if self.send_temperature:
+                kwargs["temperature"] = temperature
+            try:
+                response = self.client.messages.create(**kwargs)
+                return "".join(getattr(block, "text", "") for block in response.content)
+            except self.anthropic.BadRequestError as exc:
+                if self.send_temperature and "temperature" in str(exc).lower():
+                    self.send_temperature = False
+                    continue
+                raise LLMError(f"Claude rejected the request: {exc}") from exc
+            except Exception as exc:
+                raise LLMError(f"Claude call failed: {exc}") from exc
+        raise LLMError("Claude kept rejecting the request")
+
+    def ask(self, system: str, user: str, *, max_tokens: int = 4000, temperature: float = 0.2,
+            guard: Optional[Callable[[str], str]] = None) -> dict:
+        if guard:
+            system, user = guard(system), guard(user)
+        messages = [{"role": "user", "content": user}]
+        text = self._complete(system, messages, max_tokens, temperature)
+        try:
+            return parse_json_reply(text)
+        except ValueError:
+            messages += [
+                {"role": "assistant", "content": text[:4000] or "(empty)"},
+                {"role": "user", "content": "That was not a valid JSON object. Reply again with ONLY the JSON object, no prose, no code fences."},
+            ]
+            text = self._complete(system, messages, max_tokens, temperature)
+            try:
+                return parse_json_reply(text)
+            except ValueError as exc:
+                raise LLMError(f"Claude did not return valid JSON: {text[:300]!r}") from exc
+
+
+def claude() -> ClaudeJSON:
+    if not config.claude_configured():
+        raise LLMError("Claude is not configured: set ANTHROPIC_API_KEY (and optionally CLAUDE_MODEL) in .env")
+    return ClaudeJSON(config.CLAUDE_MODEL, config.ANTHROPIC_API_KEY)
+
+
+def brain():
+    """The model that writes tests, fixes, reviews and reports (LLM_PROVIDER in .env)."""
+    return claude() if config.LLM_PROVIDER == "claude" else qwen()
 
 
 def nosana() -> JsonLLM:

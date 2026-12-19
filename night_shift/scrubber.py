@@ -2,7 +2,7 @@
 
 Layer 1 (always): regex + key-based redaction, done locally.
 Layer 2: an open-source model on Nosana double-checks and summarises the redacted logs.
-         Fallback: Qwen on the already-redacted logs. Last resort: a regex-only summary.
+         Fallback: the brain model (Qwen or Claude) on the already-redacted logs. Last resort: a regex-only summary.
 """
 
 from __future__ import annotations
@@ -133,8 +133,8 @@ def scrub_incident(entries: List[dict], error_type: str, location: str, count: i
         attempts.append(("Nosana", config.NOSANA_MODEL, llm.nosana))
     else:
         reasons.append("USE_NOSANA=false" if not config.USE_NOSANA else "Nosana endpoint not set in .env")
-    if config.qwen_configured():
-        attempts.append(("Qwen", config.QWEN_MODEL, llm.qwen))
+    if config.brain_configured():
+        attempts.append((config.BRAIN_LABEL, config.brain_model(), llm.brain))
 
     provider, model, summary = "Regex only", "", None
     for name, model_name, factory in attempts:
